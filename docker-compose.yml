@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    container_name: mindmastery-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mindmastery}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mindmastery}
+      POSTGRES_DB: ${POSTGRES_DB:-mindmastery}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-mindmastery} -d $${POSTGRES_DB:-mindmastery}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    container_name: mindmastery-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      GENAI_API_KEY: ${GENAI_API_KEY:?GENAI_API_KEY is required in root .env}
+      POSTGRES_URI: postgresql+asyncpg://${POSTGRES_USER:-mindmastery}:${POSTGRES_PASSWORD:-mindmastery}@postgres:5432/${POSTGRES_DB:-mindmastery}
+    ports:
+      - "8000:8000"
+    volumes:
+      - backend_uploads:/app/uploads
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+    container_name: mindmastery-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+
+volumes:
+  postgres_data:
+  backend_uploads:
