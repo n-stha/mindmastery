@@ -22,7 +22,7 @@ async def generate_flashcards(context: str, count: int, query: str | None) -> Fl
     Material:
     {context}
     """
-    return await llm.with_structured_output(schema=FlashcardList, method="json_schema").ainvoke(prompt)
+    return await llm.with_structured_output(FlashcardList).ainvoke(prompt)
 
 
 async def generate_quiz(context: str, count: int, query: str | None) -> QuizQuestionList:
@@ -41,4 +41,4 @@ async def generate_quiz(context: str, count: int, query: str | None) -> QuizQues
     Material:
     {context}
     """
-    return await llm.with_structured_output(schema=QuizQuestionList, method="json_schema").ainvoke(prompt)
+    return await llm.with_structured_output(QuizQuestionList).ainvoke(prompt)
